@@ -2,13 +2,6 @@
 #include <assert.h>
 #include <string.h>
 
-#pragma GCC diagnostic push
-#ifndef __clang__
-#pragma GCC diagnostic ignored "-Wduplicated-branches"
-#endif
-#include <cpr/cpr.h>
-#pragma GCC diagnostic pop
-
 #include <secp256k1.h>
 
 #include "../../src/ecdsa_util.h"
@@ -22,13 +15,6 @@ unsigned int Factorial( unsigned int number ) {
 }
 
 int add(int a, int b) { return a + b; }
-
-int64_t request() {
-    cpr::Response r = cpr::Get(cpr::Url{"https://api.github.com/repos/whoshuu/cpr/contributors"},
-                      cpr::Authentication{"user", "pass", cpr::AuthMode::BASIC},
-                      cpr::Parameters{{"anon", "true"}, {"key", "value"}});
-    return r.status_code;
-}
 
 int ecdsa() {
     /* Instead of signing the message directly, we must sign a 32-byte hash.
@@ -163,10 +149,6 @@ TEST_CASE( "Factorials are computed", "[basic]" ) {
 
 TEST_CASE( "Add", "[basic]" ) {
     REQUIRE( add(1,2) == 3 );
-}
-
-TEST_CASE( "Request", "[basic]" ) {
-    REQUIRE( request() == 200 );
 }
 
 TEST_CASE( "ECDSA", "[basic]" ) {

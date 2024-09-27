@@ -6,7 +6,6 @@ foreach(test_name basic ethereum_client)
       PRIVATE
         Catch2::Catch2WithMain
         ethyl
-        cpr::cpr
     )
     target_include_directories(
         ${test_name}_tests
