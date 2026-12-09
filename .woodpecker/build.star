@@ -22,11 +22,15 @@ default_cmake = {
 basic_tests = ["./test/basic_tests --colour-mode ansi"]
 all_tests = basic_tests + ["./test/ethereum_client_tests --colour-mode ansi"]
 
+# anvil runs as the container's entrypoint rather than from commands, which Woodpecker runs through
+# a shell: as the container's main process, the shell ignores the SIGTERM that stops the service at
+# the end of the workflow, gets killed, and the killed service fails the workflow.  anvil itself
+# exits cleanly on SIGTERM.
 anvil = {
     "name": "anvil",
     "image": "ghcr.io/foundry-rs/foundry:latest",
     "pull": True,
-    "commands": ["anvil --host 0.0.0.0"],
+    "entrypoint": ["anvil", "--host", "0.0.0.0"],
 }
 
 def cmake_args(opts):
