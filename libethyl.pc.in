@@ -8,6 +8,5 @@ Description: Ethereum RPC provider communication library for C++
 Version: @PROJECT_VERSION@
 
 Libs: -L${libdir} -lethyl
-Libs.private: @PRIVATE_LIBS@
 Requires: liboxenc nlohmann_json
 Cflags: -I${includedir}
