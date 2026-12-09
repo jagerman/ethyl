@@ -12,7 +12,7 @@
 	url = https://github.com/nlohmann/json.git
 [submodule "external/oxen-encoding"]
 	path = external/oxen-encoding
-	url = https://github.com/oxen-io/oxen-encoding.git
+	url = https://github.com/session-foundation/oxen-encoding.git
 [submodule "external/oxen-logging"]
 	path = external/oxen-logging
-	url = https://github.com/oxen-io/oxen-logging.git
+	url = https://github.com/session-foundation/liblogging.git
