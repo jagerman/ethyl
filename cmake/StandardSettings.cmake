@@ -1,11 +1,8 @@
 option(${PROJECT_NAME}_WARNINGS_AS_ERRORS "Treat compiler warnings as errors." ${${PROJECT_NAME}_IS_TOPLEVEL_PROJECT})
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
+# The dependencies in external/ are static libraries, and get linked into libethyl, which may be
+# shared.  This only applies within ethyl's own directory.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-
-option(BUILD_SHARED_LIBS "Build libraries as shared libraries" ON)
 
 # This is mainly useful for system packaging to create libethyl.so.x.y instead of just libethyl.so:
 option(${PROJECT_NAME}_VERSION_SO "Add the project major/minor version into the shared library filename" OFF)

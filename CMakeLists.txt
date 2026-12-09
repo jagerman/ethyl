@@ -1,7 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
 
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
 # When bumping the version, bump the 3rd version for source-only changes (i.e. no API changes in
 # headers), and the 2nd version if anything in the headers change.
 project(
@@ -10,20 +8,29 @@ project(
   LANGUAGES C CXX
 )
 
-if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
     set(${PROJECT_NAME}_IS_TOPLEVEL_PROJECT TRUE)
 else()
     set(${PROJECT_NAME}_IS_TOPLEVEL_PROJECT FALSE)
 endif()
 
-include(cmake/StandardSettings.cmake)
-if(NOT CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE "Debug")
+# These are choices for whoever is building, so ethyl only makes them when it is that build, and
+# leaves them to the parent project when it is a subproject.
+if(${PROJECT_NAME}_IS_TOPLEVEL_PROJECT)
+    if(PROJECT_SOURCE_DIR STREQUAL PROJECT_BINARY_DIR)
+        message(FATAL_ERROR "In-source builds not allowed. Please make a new directory (called a build directory) and run CMake from there.\n")
+    endif()
+
+    get_property(multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+    if(NOT multi_config AND NOT CMAKE_BUILD_TYPE)
+        set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type" FORCE)
+    endif()
+
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+    option(BUILD_SHARED_LIBS "Build libraries as shared libraries" ON)
 endif()
 
-if(PROJECT_SOURCE_DIR STREQUAL PROJECT_BINARY_DIR)
-  message(FATAL_ERROR "In-source builds not allowed. Please make a new directory (called a build directory) and run CMake from there.\n")
-endif()
+include(cmake/StandardSettings.cmake)
 
 add_subdirectory(external)
 add_subdirectory(src/ethyl-keccak)
@@ -38,18 +45,13 @@ if(${PROJECT_NAME}_ENABLE_SIGNER)
 endif()
 
 add_library(${PROJECT_NAME} ${sources})
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_20)
 
 if(${PROJECT_NAME}_ENABLE_UNIT_TESTING)
     enable_testing()
     add_subdirectory(test)
 endif()
 
-set_target_properties(
-    ${PROJECT_NAME}
-    PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib/${CMAKE_BUILD_TYPE}"
-    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib/${CMAKE_BUILD_TYPE}"
-)
 if(${PROJECT_NAME}_VERSION_SO)
   set_target_properties(
       ${PROJECT_NAME}

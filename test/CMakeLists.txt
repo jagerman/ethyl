@@ -5,7 +5,7 @@ foreach(test_name basic ethereum_client)
       ${test_name}_tests
       PRIVATE
         Catch2::Catch2WithMain
-        ${CMAKE_PROJECT_NAME}
+        ethyl
         cpr::cpr
     )
     target_include_directories(
