@@ -1,14 +1,5 @@
-cmake_minimum_required(VERSION 3.15)
-
-#
-# Project details
-#
-
-verbose_message("Adding tests under ${PROJECT_NAME}tests...")
-
-foreach(file ${test_sources})
-    get_filename_component(test_name ${file} NAME_WE)
-    add_executable(${test_name}_tests ${file})
+foreach(test_name basic ethereum_client)
+    add_executable(${test_name}_tests src/${test_name}.cpp)
 
     target_link_libraries(
       ${test_name}_tests
@@ -30,5 +21,3 @@ foreach(file ${test_sources})
       ${test_name}_tests
     )
 endforeach()
-
-verbose_message("Finished adding unit tests for ${PROJECT_NAME}.")
