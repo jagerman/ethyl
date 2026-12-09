@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.18)
 
 # When bumping the version, bump the 3rd version for source-only changes (i.e. no API changes in
 # headers), and the 2nd version if anything in the headers change.
@@ -47,6 +47,7 @@ endif()
 # shared.  This only applies within ethyl's own directory.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+include(cmake/session-deps/Deps.cmake)
 add_subdirectory(external)
 add_subdirectory(src/ethyl-keccak)
 
