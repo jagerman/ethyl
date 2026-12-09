@@ -1,11 +1,32 @@
-
-include(../cmake/system_or_submodule.cmake)
 find_package(PkgConfig REQUIRED)
 
+# Uses the system's copy of a dependency if pkg-config finds one, and otherwise builds the submodule
+# in `subdir`; either way, `smallname` and `smallname::smallname` become targets to link against.
+macro(system_or_submodule BIGNAME smallname pkgconf subdir)
+    option(FORCE_${BIGNAME}_SUBMODULE "force using ${smallname} submodule" OFF)
+    if(NOT BUILD_STATIC_DEPS AND NOT FORCE_${BIGNAME}_SUBMODULE AND NOT FORCE_ALL_SUBMODULES)
+        pkg_check_modules(${BIGNAME} ${pkgconf} IMPORTED_TARGET)
+    endif()
+    if(${BIGNAME}_FOUND)
+        add_library(${smallname} INTERFACE)
+        # Before CMake 3.21, PkgConfig::THING isn't created when the package needs no flags (CMake
+        # bug 22180), and there is nothing to link.
+        if(TARGET PkgConfig::${BIGNAME})
+            target_link_libraries(${smallname} INTERFACE PkgConfig::${BIGNAME})
+        endif()
+        message(STATUS "Found system ${smallname} ${${BIGNAME}_VERSION}")
+    else()
+        message(STATUS "using ${smallname} submodule")
+        add_subdirectory(${subdir} EXCLUDE_FROM_ALL)
+    endif()
+    if(NOT TARGET ${smallname}::${smallname})
+        add_library(${smallname}::${smallname} ALIAS ${smallname})
+    endif()
+endmacro()
 
 # Force shared libs off for any libraries we build inside here so that if we build a shared lib we
-# don't end up with a libspdlog.so or whatever that would need to be distributed alongside the
-# libquic.so
+# don't end up with a libspdlog.so or whatever that would need to be distributed alongside
+# libethyl.so
 set(BUILD_SHARED_LIBS OFF)
 
 
@@ -17,7 +38,7 @@ if(NOT TARGET cpr::cpr)
     add_subdirectory(cpr EXCLUDE_FROM_ALL)
 endif()
 
-if(${PROJECT_NAME}_ENABLE_SIGNER AND NOT TARGET secp256k1)
+if(ethyl_ENABLE_SIGNER AND NOT TARGET secp256k1)
     #
     # SECP256k1
     #
@@ -34,7 +55,7 @@ endif()
 #
 # Catch2
 #
-if(${PROJECT_NAME}_ENABLE_UNIT_TESTING AND NOT TARGET Catch2)
+if(ethyl_ENABLE_UNIT_TESTING AND NOT TARGET Catch2)
     add_subdirectory(Catch2 EXCLUDE_FROM_ALL)
 endif()
 

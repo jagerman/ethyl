@@ -9,14 +9,14 @@ project(
 )
 
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
-    set(${PROJECT_NAME}_IS_TOPLEVEL_PROJECT TRUE)
+    set(ethyl_IS_TOPLEVEL_PROJECT TRUE)
 else()
-    set(${PROJECT_NAME}_IS_TOPLEVEL_PROJECT FALSE)
+    set(ethyl_IS_TOPLEVEL_PROJECT FALSE)
 endif()
 
 # These are choices for whoever is building, so ethyl only makes them when it is that build, and
 # leaves them to the parent project when it is a subproject.
-if(${PROJECT_NAME}_IS_TOPLEVEL_PROJECT)
+if(ethyl_IS_TOPLEVEL_PROJECT)
     if(PROJECT_SOURCE_DIR STREQUAL PROJECT_BINARY_DIR)
         message(FATAL_ERROR "In-source builds not allowed. Please make a new directory (called a build directory) and run CMake from there.\n")
     endif()
@@ -30,40 +30,69 @@ if(${PROJECT_NAME}_IS_TOPLEVEL_PROJECT)
     option(BUILD_SHARED_LIBS "Build libraries as shared libraries" ON)
 endif()
 
-include(cmake/StandardSettings.cmake)
+option(ethyl_WARNINGS_AS_ERRORS "Treat compiler warnings as errors." ${ethyl_IS_TOPLEVEL_PROJECT})
+# This is mainly useful for system packaging to create libethyl.so.x.y instead of just libethyl.so:
+option(ethyl_VERSION_SO "Add the project major/minor version into the shared library filename" OFF)
+option(ethyl_ENABLE_UNIT_TESTING "Enable unit tests for the projects (from the `test` subfolder)." ${ethyl_IS_TOPLEVEL_PROJECT})
+option(ethyl_ENABLE_CRYPTO_LIBRARY "Use the internal crypto library" ON)
+option(ethyl_ENABLE_SIGNER "Build ethyl::Signer and secp256k1" ON)
+option(ethyl_INSTALL "Add libraries/headers to cmake install target; defaults to ON if we are the top-level project"
+    ${ethyl_IS_TOPLEVEL_PROJECT})
+
+if(ethyl_ENABLE_UNIT_TESTING AND NOT ethyl_ENABLE_SIGNER)
+    message(FATAL_ERROR "Configuration error: ethyl_ENABLE_UNIT_TESTING requires ethyl_ENABLE_SIGNER")
+endif()
+
+# The dependencies in external/ are static libraries, and get linked into libethyl, which may be
+# shared.  This only applies within ethyl's own directory.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 add_subdirectory(external)
 add_subdirectory(src/ethyl-keccak)
 
-set(sources
+add_library(ethyl
     src/utils.cpp
     src/provider.cpp
     src/transaction.cpp
 )
-if(${PROJECT_NAME}_ENABLE_SIGNER)
-    list(APPEND sources src/signer.cpp)
+if(ethyl_ENABLE_SIGNER)
+    target_sources(ethyl PRIVATE src/signer.cpp)
+endif()
+target_compile_features(ethyl PUBLIC cxx_std_20)
+
+if(ethyl_VERSION_SO)
+    set_target_properties(ethyl PROPERTIES SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
 endif()
 
-add_library(${PROJECT_NAME} ${sources})
-target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_20)
-
-if(${PROJECT_NAME}_ENABLE_UNIT_TESTING)
-    enable_testing()
-    add_subdirectory(test)
+target_compile_options(ethyl PRIVATE
+    -Wall
+    -Wextra
+    -Wnon-virtual-dtor
+    -Wcast-align
+    -Wunused
+    -Woverloaded-virtual
+    -Wpedantic
+    -Wconversion
+    -Wsign-conversion
+    -Wnull-dereference
+    -Wdouble-promotion
+    -Wformat=2
+)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(ethyl PRIVATE
+        -Wmisleading-indentation
+        -Wduplicated-cond
+        -Wduplicated-branches
+        -Wlogical-op
+        -Wuseless-cast
+    )
 endif()
-
-if(${PROJECT_NAME}_VERSION_SO)
-  set_target_properties(
-      ${PROJECT_NAME}
-      PROPERTIES
-      SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
+if(ethyl_WARNINGS_AS_ERRORS)
+    target_compile_options(ethyl PRIVATE -Werror)
 endif()
-
-include(cmake/CompilerWarnings.cmake)
-set_project_warnings(${PROJECT_NAME})
 
 target_link_libraries(
-  ${PROJECT_NAME}
+  ethyl
   PUBLIC
     nlohmann_json::nlohmann_json
     oxenc::oxenc
@@ -72,35 +101,32 @@ target_link_libraries(
     cpr::cpr
     oxen::logging
 )
-if(${PROJECT_NAME}_ENABLE_SIGNER)
-    target_link_libraries(${PROJECT_NAME} PUBLIC secp256k1)
+if(ethyl_ENABLE_SIGNER)
+    target_link_libraries(ethyl PUBLIC secp256k1)
 endif()
 
 target_include_directories(
-    ${PROJECT_NAME}
+    ethyl
     PUBLIC
     $<INSTALL_INTERFACE:include>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
 
-if(${PROJECT_NAME}_INSTALL)
+if(ethyl_ENABLE_UNIT_TESTING)
+    enable_testing()
+    add_subdirectory(test)
+endif()
+
+if(ethyl_INSTALL)
     include(GNUInstallDirs)
 
-    set(header_exclude)
-    if(NOT ${PROJECT_NAME}_ENABLE_SIGNER)
-        set(header_exclude PATTERN "signer.hpp" EXCLUDE)
+    install(DIRECTORY include/ethyl TYPE INCLUDE PATTERN signer.hpp EXCLUDE)
+    if(ethyl_ENABLE_SIGNER)
+        install(FILES include/ethyl/signer.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ethyl)
     endif()
 
     install(
-        DIRECTORY include/ethyl
-        TYPE INCLUDE
-        FILES_MATCHING
-        PATTERN "*.hpp"
-        PATTERN "*.h"
-        ${header_exclude})
-
-    install(
-        TARGETS ${PROJECT_NAME}
+        TARGETS ethyl
         DESTINATION ${CMAKE_INSTALL_LIBDIR})
 
     configure_file(libethyl.pc.in libethyl.pc @ONLY)
