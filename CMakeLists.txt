@@ -43,6 +43,16 @@ if(ethyl_ENABLE_UNIT_TESTING AND NOT ethyl_ENABLE_SIGNER)
     message(FATAL_ERROR "Configuration error: ethyl_ENABLE_UNIT_TESTING requires ethyl_ENABLE_SIGNER")
 endif()
 
+# ethyl, and the dependencies it builds, need C++20.  This only applies within ethyl's own
+# directory, and only raises the standard, so a parent project building with something newer keeps
+# it.  target_compile_features can't do this: it never reaches a target's dependencies (such as the
+# fmt and spdlog that liblogging builds), and a dependency found through pkg-config doesn't declare
+# the standard it needs.
+if(NOT CMAKE_CXX_STANDARD OR CMAKE_CXX_STANDARD LESS 20)
+    set(CMAKE_CXX_STANDARD 20)
+endif()
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 # The dependencies in external/ are static libraries, and get linked into libethyl, which may be
 # shared.  This only applies within ethyl's own directory.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)

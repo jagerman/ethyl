@@ -5,8 +5,6 @@
 
 if(ethyl_ENABLE_CRYPTO_LIBRARY)
     add_library(ethyl-keccak STATIC crypto/keccak.cpp)
-    # oxenc's headers need C++20, but a system oxenc found through pkg-config doesn't say so.
-    target_compile_features(ethyl-keccak PRIVATE cxx_std_20)
     target_include_directories(ethyl-keccak PUBLIC .)
     target_link_libraries(ethyl-keccak PRIVATE oxenc::oxenc)
 else()
