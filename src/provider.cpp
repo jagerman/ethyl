@@ -2,11 +2,15 @@
 #include <chrono>
 #include <thread>
 
-#include <cpr/cpr.h>
+// These headers aren't necessarily system headers (when built from the submodules), and warn under
+// ethyl's warning flags: cpr converts a stream offset to a stream size, which narrows on 32-bit
+// platforms.
 #pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wconversion"
 #ifndef __clang__
 #pragma GCC diagnostic ignored "-Wuseless-cast"
 #endif
+#include <cpr/cpr.h>
 #include <nlohmann/json.hpp>
 #pragma GCC diagnostic pop
 
@@ -168,7 +172,7 @@ static Provider::json_response get_json_response(const cpr::Response& r) {
         if (r.status_code == 200 && responseJson.contains("result") and not responseJson["result"].is_null())
         {
             log::trace(logcat, "returning parsed json result");
-            return std::move(responseJson["result"]);
+            return Provider::json_response{std::in_place_type<nlohmann::json>, std::move(responseJson["result"])};
         }
         // Some providers send an error response with a non-200 status, so look for one regardless.
         if (auto it = responseJson.find("error"); it != responseJson.end() && it->is_object())
@@ -204,7 +208,7 @@ void Provider::makeJsonRpcRequest(std::string_view method,
             params,
             [cb = std::move(cb), method](json_response response) {
                 if (auto* result = std::get_if<nlohmann::json>(&response))
-                    return cb(std::move(*result));
+                    return cb(std::make_optional(std::move(*result)));
                 // The caller only learns that there was no result, so the error is reported here
                 if (auto* err = std::get_if<JsonRpcError>(&response))
                     log::warning(logcat, "json error from {}: {} ({})", method, err->message, err->code);
@@ -278,10 +282,10 @@ void Provider::makeJsonRpcRequestResponse(std::string_view method,
         // client failed and return it to the caller so that they can have some
         // mitigation strategy when a client is frequently failing.
         auto response = get_json_response(r);
-        if (auto* result = std::get_if<nlohmann::json>(&response))
+        if (std::holds_alternative<nlohmann::json>(response))
         {
 #ifndef NDEBUG
-            log::debug(logcat, "makeJsonRpcRequest returning: {}", result->dump());
+            log::debug(logcat, "makeJsonRpcRequest returning: {}", std::get<nlohmann::json>(response).dump());
 #endif
             cb(std::move(response));
             return;
@@ -654,7 +658,7 @@ void Provider::getContractStorageRootAsync(std::string_view address, optional_ca
             user_cb(std::nullopt);
             return;
         }
-        user_cb(responseJson["storageHash"]);
+        user_cb(responseJson["storageHash"].get<std::string>());
     };
     makeJsonRpcRequest("eth_getProof", params, std::move(cb));
 }
