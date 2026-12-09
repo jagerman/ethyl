@@ -134,7 +134,6 @@ def main(ctx):
         clang(21),
         full_llvm(21),
         clang(23),
-        full_llvm(23),
         linux("Debian bookworm (amd64)", "debian-bookworm"),
         linux("Debian stable (i386)", "debian-stable/i386"),
 
