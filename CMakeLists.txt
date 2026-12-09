@@ -89,6 +89,11 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 endif()
 if(ethyl_WARNINGS_AS_ERRORS)
     target_compile_options(ethyl PRIVATE -Werror)
+    # gcc's -Wmaybe-uninitialized has too many false positives to be fatal: it fires inside
+    # nlohmann/json.hpp, for instance, when the bundled json is used.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        target_compile_options(ethyl PRIVATE -Wno-error=maybe-uninitialized)
+    endif()
 endif()
 
 target_link_libraries(
